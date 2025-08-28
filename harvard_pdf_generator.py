@@ -22,6 +22,23 @@ import re
 import tempfile
 from PyPDF2 import PdfReader
 
+# Import our enhanced validation services
+try:
+    from resume_validator import ResumeValidator
+    from services.skill_transformer import SkillTransformer
+except ImportError:
+    # Fallback if modules not available
+    ResumeValidator = None
+    SkillTransformer = None
+
+# Import spell-check functionality
+try:
+    from spellchecker import SpellChecker
+    SPELL_CHECK_AVAILABLE = True
+except ImportError:
+    SPELL_CHECK_AVAILABLE = False
+    logger.warning("PySpellChecker not available - spell-checking disabled")
+
 # Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -29,7 +46,7 @@ logger = logging.getLogger(__name__)
 class HarvardStylePDFGenerator:
     """Generate Harvard-style professional PDF resumes with strict page limit enforcement"""
     
-    def __init__(self, page_size='letter', max_pages=2):
+    def __init__(self, page_size='letter', max_pages=2, enable_validation=True):
         self.page_size = letter if page_size == 'letter' else A4
         self.max_pages = max_pages
         self.styles = getSampleStyleSheet()
@@ -45,7 +62,109 @@ class HarvardStylePDFGenerator:
         self.current_margin = 0.75 * inch
         self.current_line_spacing = 1.2
         
-        logger.info(f"Initialized HarvardStylePDFGenerator with max_pages={max_pages}")
+        # Harvard-style validation and enhancement
+        self.enable_validation = enable_validation
+        self.validator = ResumeValidator() if ResumeValidator and enable_validation else None
+        self.skill_transformer = SkillTransformer() if SkillTransformer and enable_validation else None
+        
+        logger.info(f"Initialized HarvardStylePDFGenerator with max_pages={max_pages}, validation={enable_validation}")
+    
+    def _enhance_resume_content(self, experience_data: Dict, job_description: str = "") -> Dict:
+        """
+        Enhance resume content to strictly follow Harvard-style language principles
+        
+        Args:
+            experience_data: Original experience data
+            job_description: Target job description for skill matching
+            
+        Returns:
+            Enhanced experience data following Harvard rules
+        """
+        if not self.enable_validation or not self.skill_transformer:
+            logger.info("Content enhancement disabled - returning original data")
+            return experience_data
+        
+        try:
+            enhanced_data = experience_data.copy()
+            
+            # Enhance experience descriptions
+            if 'experience' in enhanced_data:
+                enhanced_experience = []
+                for exp in enhanced_data['experience']:
+                    enhanced_exp = exp.copy()
+                    
+                    # Transform descriptions using Harvard rules
+                    if 'description' in enhanced_exp:
+                        if isinstance(enhanced_exp['description'], list):
+                            enhanced_descriptions = []
+                            for desc in enhanced_exp['description']:
+                                enhanced_desc = self.skill_transformer.transform_description(
+                                    desc, job_description
+                                )
+                                enhanced_descriptions.append(enhanced_desc)
+                            enhanced_exp['description'] = enhanced_descriptions
+                        else:
+                            enhanced_exp['description'] = self.skill_transformer.transform_description(
+                                enhanced_exp['description'], job_description
+                            )
+                    
+                    enhanced_experience.append(enhanced_exp)
+                
+                enhanced_data['experience'] = enhanced_experience
+            
+            # Enhance summary if present
+            if 'summary' in enhanced_data:
+                enhanced_data['summary'] = self.skill_transformer.transform_description(
+                    enhanced_data['summary'], job_description
+                )
+            
+            # Enhance skills if present
+            if 'skills' in enhanced_data and isinstance(enhanced_data['skills'], list):
+                enhanced_skills = []
+                for skill in enhanced_data['skills']:
+                    enhanced_skill = self.skill_transformer.transform_skill(skill, job_description)
+                    enhanced_skills.append(enhanced_skill)
+                enhanced_data['skills'] = enhanced_skills
+            
+            logger.info("✅ Resume content enhanced with Harvard-style language principles")
+            return enhanced_data
+            
+        except Exception as e:
+            logger.error(f"Error enhancing resume content: {e}")
+            return experience_data
+    
+    def _validate_resume_content(self, experience_data: Dict) -> Dict[str, any]:
+        """
+        Validate resume content against Harvard-style rules
+        
+        Args:
+            experience_data: Resume data to validate
+            
+        Returns:
+            Validation results with compliance score and recommendations
+        """
+        if not self.enable_validation or not self.validator:
+            logger.info("Content validation disabled")
+            return {
+                'compliance_score': 100,
+                'overall_grade': 'A',
+                'total_violations': 0,
+                'recommendations': ['Validation disabled - assuming compliance']
+            }
+        
+        try:
+            validation_results = self.validator.validate_resume(experience_data)
+            logger.info(f"Resume validation completed: Score {validation_results['compliance_score']}/100, Grade {validation_results['overall_grade']}")
+            return validation_results
+            
+        except Exception as e:
+            logger.error(f"Error validating resume content: {e}")
+            return {
+                'compliance_score': 0,
+                'overall_grade': 'F',
+                'total_violations': 999,
+                'recommendations': [f'Validation error: {str(e)}']
+            }
     
     def _setup_harvard_styles(self):
         """Setup Harvard-style professional formatting"""
@@ -672,6 +791,42 @@ class HarvardStylePDFGenerator:
                 "skills": []
             }
         
+        # STEP 1: Enhance content with Harvard-style language principles
+        logger.info("🔍 Step 1: Enhancing resume content with Harvard-style language principles")
+        enhanced_data = self._enhance_resume_content(experience_data, job_description)
+        
+        # STEP 2: Validate content against Harvard rules
+        logger.info("✅ Step 2: Validating resume content against Harvard-style rules")
+        validation_results = self._validate_resume_content(enhanced_data)
+        
+        # STEP 3: Spell-check resume content
+        logger.info("🔤 Step 3: Performing spell-check on resume content")
+        spell_check_results = self._spell_check_resume(enhanced_data)
+        
+        # Log validation results
+        logger.info(f"📊 Validation Results: Score {validation_results['compliance_score']}/100, Grade {validation_results['overall_grade']}")
+        if validation_results['total_violations'] > 0:
+            logger.warning(f"⚠️ Found {validation_results['total_violations']} violations:")
+            for severity, violations in validation_results['violations'].items():
+                if violations:
+                    logger.warning(f"  {severity.title()}: {len(violations)} violations")
+        
+        # Log spell-check results
+        if spell_check_results['spell_check_enabled']:
+            if spell_check_results['spell_check_passed']:
+                logger.info(f"✅ Spell-check passed: {spell_check_results['total_words']} words checked")
+            else:
+                logger.warning(f"⚠️ Spell-check found {len(spell_check_results['misspelled_words'])} errors")
+                for word, correction in spell_check_results['corrections'].items():
+                    logger.warning(f"  '{word}' → '{correction}'")
+        
+        # Use enhanced data for generation
+        experience_data = enhanced_data
+        
+        # Store validation and spell-check results for user access
+        self.last_validation_results = validation_results
+        self.last_spell_check_results = spell_check_results
+        
         # Initialize compression settings
         font_size = self.current_font_size
         margin = self.current_margin
@@ -789,6 +944,111 @@ class HarvardStylePDFGenerator:
         logger.warning("Consider reducing content or increasing max_pages parameter")
         
         return output_path
+    
+    def get_validation_results(self) -> Dict[str, any]:
+        """
+        Get the validation results from the last resume generation
+        
+        Returns:
+            Dict containing validation results, compliance score, and recommendations
+        """
+        if hasattr(self, 'last_validation_results'):
+            return self.last_validation_results
+        else:
+                    return {
+            'compliance_score': 0,
+            'overall_grade': 'F',
+            'total_violations': 999,
+            'recommendations': ['No validation results available - run generate_harvard_pdf first']
+        }
+    
+    def get_spell_check_results(self) -> Dict[str, any]:
+        """
+        Get the spell-check results from the last resume generation
+        
+        Returns:
+            Dict containing spell-check results and corrections
+        """
+        if hasattr(self, 'last_spell_check_results'):
+            return self.last_spell_check_results
+        else:
+            return {
+                'spell_check_enabled': False,
+                'message': 'No spell-check results available - run generate_harvard_pdf first'
+            }
+    
+    def _spell_check_resume(self, experience_data: Dict) -> Dict[str, any]:
+        """
+        Perform spell-checking on resume content
+        
+        Args:
+            experience_data: Resume data to spell-check
+            
+        Returns:
+            Dict containing spell-check results and corrections
+        """
+        if not SPELL_CHECK_AVAILABLE:
+            return {
+                'spell_check_enabled': False,
+                'message': 'Spell-checking not available - install PySpellChecker'
+            }
+        
+        try:
+            spell_checker = SpellChecker()
+            spell_errors = []
+            corrections = {}
+            
+            # Extract all text for spell-checking
+            text_parts = []
+            
+            # Summary
+            if 'summary' in experience_data:
+                text_parts.append(str(experience_data['summary']))
+            
+            # Experience descriptions
+            if 'experience' in experience_data:
+                for exp in experience_data['experience']:
+                    if 'description' in exp:
+                        if isinstance(exp['description'], list):
+                            text_parts.extend(exp['description'])
+                        else:
+                            text_parts.append(str(exp['description']))
+            
+            # Skills
+            if 'skills' in experience_data:
+                if isinstance(experience_data['skills'], list):
+                    text_parts.extend(experience_data['skills'])
+                else:
+                    text_parts.append(str(experience_data['skills']))
+            
+            # Combine all text and check spelling
+            all_text = ' '.join(str(part) for part in text_parts if part)
+            words = re.findall(r'\b\w+\b', all_text.lower())
+            
+            # Find misspelled words
+            misspelled = spell_checker.unknown(words)
+            
+            for word in misspelled:
+                # Get correction suggestions
+                correction = spell_checker.correction(word)
+                spell_errors.append(word)
+                corrections[word] = correction
+            
+            return {
+                'spell_check_enabled': True,
+                'total_words': len(words),
+                'misspelled_words': spell_errors,
+                'corrections': corrections,
+                'spell_check_passed': len(spell_errors) == 0
+            }
+            
+        except Exception as e:
+            logger.error(f"Error during spell-checking: {e}")
+            return {
+                'spell_check_enabled': True,
+                'error': str(e),
+                'spell_check_passed': False
+            }
 
 def generate_harvard_pdf_resume(experience_data: Union[str, Dict], output_path: str, 
                                name: str = "Your Name", contact_info: str = "email@example.com | phone | location",

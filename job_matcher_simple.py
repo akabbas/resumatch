@@ -247,3 +247,4 @@ ResumeTailor = SimpleResumeTailor
 BulletPoint = BulletPoint
 
 
+
