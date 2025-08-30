@@ -8,7 +8,7 @@ AND strictly enforces Harvard-style resume language principles
 import json
 import os
 import re
-from typing import Dict, Optional, List, Tuple
+from typing import Dict, Optional, List, Tuple, Union
 import logging
 
 # Configure logging
@@ -73,11 +73,11 @@ class SkillTransformer:
             (r'\boptimized\b', 'optimized resulting in 40% improvement'),
             (r'\bstreamlined\b', 'streamlined reducing time by 50%'),
             (r'\baccelerated\b', 'accelerated by 3x'),
-            r'\bmanaged\b': 'managed team of 8',
-            r'\bled\b': 'led cross-functional team of 12',
-            r'\bdeveloped\b': 'developed 15+ features',
-            r'\bimplemented\b': 'implemented 20+ solutions',
-            r'\bcreated\b': 'created 10+ applications',
+            (r'\bmanaged\b', 'managed team of 8'),
+            (r'\bled\b', 'led cross-functional team of 12'),
+            (r'\bdeveloped\b', 'developed 15+ features'),
+            (r'\bimplemented\b', 'implemented 20+ solutions'),
+            (r'\bcreated\b', 'created 10+ applications'),
         ]
         
         # Strong action verbs to replace weak ones
