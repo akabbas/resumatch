@@ -26,6 +26,11 @@ def form():
     """Simple form page"""
     return render_template('form.html')
 
+@app.route('/detailed-form')
+def detailed_form():
+    """Detailed form page"""
+    return render_template('detailed_form.html')
+
 @app.route('/generate', methods=['POST'])
 def generate_resume():
     """Generate resume from form data (demo version)"""

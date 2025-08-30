@@ -1,67 +1,179 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ResuMatch - Detailed Resume Builder</title>
     
-    <!-- Bootstrap CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Font Awesome -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <!-- Custom CSS -->
-    <link href="{{ url_for('static', filename='css/theme.css') }}" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     
     <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0f0f0f;
+            --bg-secondary: #1a1a1a;
+            --bg-tertiary: #252525;
+            --bg-card: rgba(37, 37, 37, 0.8);
+            --text-primary: #ffffff;
+            --text-secondary: #b3b3b3;
+            --text-muted: #808080;
+            --accent-primary: #00d4ff;
+            --accent-secondary: #0099cc;
+            --accent-glow: rgba(0, 212, 255, 0.15);
+            --border-color: #333333;
+            --border-focus: #00d4ff;
+            --shadow-soft: 0 8px 32px rgba(0, 0, 0, 0.3);
+            --shadow-glow: 0 0 40px rgba(0, 212, 255, 0.2);
+            --gradient-primary: linear-gradient(135deg, #00d4ff 0%, #0099cc 100%);
+            --gradient-secondary: linear-gradient(135deg, #1a1a1a 0%, #252525 100%);
+            --success-color: #10b981;
+            --error-color: #ef4444;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+            font-weight: 400;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+
+        /* Navigation */
+        .nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            backdrop-filter: blur(20px);
+            background: rgba(15, 15, 15, 0.8);
+            border-bottom: 1px solid var(--border-color);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .nav-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 2rem;
+        }
+
+        .logo {
+            font-size: 1.25rem;
+            font-weight: 800;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -0.02em;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 1.5rem;
+            align-items: center;
+        }
+
+        .nav-link {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            font-size: 0.875rem;
+        }
+
+        .nav-link:hover {
+            color: var(--text-primary);
+        }
+
+        /* Form Styling */
         .form-section {
             background: var(--bg-secondary);
             border: 1px solid var(--border-color);
-            border-radius: 8px;
-            padding: 20px;
-            margin-bottom: 20px;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow-soft);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .form-section:hover {
+            box-shadow: var(--shadow-glow);
+            border-color: var(--accent-primary);
         }
         
         .form-section h5 {
             color: var(--text-primary);
-            border-bottom: 2px solid #0d6efd; /* Bootstrap primary color to match progress bar */
-            padding-bottom: 10px;
-            margin-bottom: 20px;
+            border-bottom: 2px solid var(--accent-primary);
+            padding-bottom: 12px;
+            margin-bottom: 24px;
+            font-weight: 600;
+            font-size: 1.125rem;
         }
         
         .experience-item, .education-item, .project-item, .certification-item {
-            background: var(--bg-primary);
+            background: var(--bg-tertiary);
             border: 1px solid var(--border-color);
-            border-radius: 6px;
-            padding: 15px;
-            margin-bottom: 15px;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 16px;
             position: relative;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .experience-item:hover, .education-item:hover, .project-item:hover, .certification-item:hover {
+            border-color: var(--accent-primary);
+            box-shadow: var(--shadow-glow);
         }
         
         .remove-item {
             position: absolute;
-            top: 10px;
-            right: 10px;
-            color: #dc3545; /* Bootstrap danger color */
+            top: 12px;
+            right: 12px;
+            color: var(--error-color);
             cursor: pointer;
             font-size: 18px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         }
         
         .remove-item:hover {
-            color: #dc3545;
+            color: #ff6b6b;
+            transform: scale(1.1);
         }
         
         .add-item-btn {
-            background: #198754; /* Bootstrap success color */
+            background: var(--success-color);
             border: none;
             color: white;
-            padding: 10px 20px;
-            border-radius: 5px;
+            padding: 12px 24px;
+            border-radius: 8px;
             cursor: pointer;
-            transition: background-color 0.3s;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            font-weight: 500;
+            font-size: 0.875rem;
         }
         
         .add-item-btn:hover {
-            background: #198754;
+            background: #059669;
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-glow);
         }
         
         .skills-input {
@@ -69,7 +181,7 @@
         }
         
         .progress-bar {
-            background: #0d6efd; /* Bootstrap primary color to match btn-primary */
+            background: var(--accent-primary);
         }
         
         .form-progress {
@@ -79,23 +191,124 @@
         }
         
         .section-indicator {
-            width: 30px;
-            height: 30px;
+            width: 32px;
+            height: 32px;
             border-radius: 50%;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            margin-right: 10px;
-            font-weight: bold;
+            margin-right: 12px;
+            font-weight: 600;
             color: white;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         }
         
         .section-complete {
-            background: #198754; /* Bootstrap success color */
+            background: var(--success-color);
         }
         
         .section-incomplete {
-            background: #6c757d; /* Bootstrap secondary color */
+            background: var(--text-muted);
+        }
+
+        .section-current {
+            background: var(--accent-primary);
+            box-shadow: var(--shadow-glow);
+        }
+
+        /* Form Elements */
+        .form-control, .form-select, textarea {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-primary);
+            padding: 12px 16px;
+            font-size: 0.875rem;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            width: 100%;
+        }
+
+        .form-control:focus, .form-select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        .form-control::placeholder {
+            color: var(--text-muted);
+        }
+
+        .form-label {
+            color: var(--text-primary);
+            font-weight: 500;
+            margin-bottom: 8px;
+            display: block;
+            font-size: 0.875rem;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: 500;
+            font-size: 0.875rem;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--accent-primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-secondary);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-glow);
+        }
+
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-secondary);
+            border-color: var(--accent-primary);
+        }
+
+        /* Main Content */
+        .main-content {
+            padding-top: 100px;
+            min-height: 100vh;
+        }
+
+        .page-header {
+            text-align: center;
+            margin-bottom: 48px;
+        }
+
+        .page-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 16px;
+        }
+
+        .page-subtitle {
+            color: var(--text-secondary);
+            font-size: 1.125rem;
+            max-width: 600px;
+            margin: 0 auto;
         }
         
         .section-current {
@@ -105,33 +318,36 @@
 </head>
 <body>
     <!-- Navigation -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
-        <div class="container">
-            <a class="navbar-brand" href="/">
-                <i class="fas fa-file-alt me-2"></i>ResuMatch
+    <nav class="nav">
+        <div class="nav-content">
+            <a href="/" class="logo">
+                <i class="fas fa-file-alt"></i> ResuMatch
             </a>
             
-            <!-- Theme Toggle -->
-            <div class="navbar-nav ms-auto">
-                <button class="btn btn-outline-light" id="themeToggle" onclick="toggleTheme()">
-                    <i class="fas fa-moon" id="themeIcon"></i>
-                </button>
+            <div class="nav-links">
+                <a href="/" class="nav-link">Home</a>
+                <a href="/form" class="nav-link">Simple Form</a>
+                <a href="/detailed-form" class="nav-link active">Detailed Builder</a>
             </div>
         </div>
     </nav>
 
-    <div class="container mt-4">
-        <!-- Progress Bar -->
-        <div class="form-progress mb-4">
-            <div class="card">
-                <div class="card-body">
-                    <h6 class="card-title mb-3">
-                        <i class="fas fa-tasks me-2"></i>Form Progress
-                    </h6>
-                    <div class="progress mb-3" style="height: 25px;">
+    <div class="main-content">
+        <div class="container">
+            <!-- Page Header -->
+            <div class="page-header">
+                <h1 class="page-title">Detailed Resume Builder</h1>
+                <p class="page-subtitle">Create a comprehensive, professional resume with our step-by-step builder</p>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="form-progress">
+                <div class="form-section">
+                    <h5><i class="fas fa-tasks"></i> Form Progress</h5>
+                    <div class="progress" style="height: 25px; margin-bottom: 20px;">
                         <div class="progress-bar" role="progressbar" id="progressBar" style="width: 0%">0%</div>
                     </div>
-                    <div class="d-flex justify-content-between">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 16px;">
                         <span class="section-indicator section-current" id="personal-indicator">1</span>
                         <span class="section-indicator section-incomplete" id="experience-indicator">2</span>
                         <span class="section-indicator section-incomplete" id="skills-indicator">3</span>
@@ -140,64 +356,63 @@
                         <span class="section-indicator section-incomplete" id="certifications-indicator">6</span>
                         <span class="section-indicator section-incomplete" id="languages-indicator">7</span>
                     </div>
-                    <small class="text-muted mt-2 d-block">Complete each section to proceed</small>
+                    <small style="color: var(--text-muted);">Complete each section to proceed</small>
                 </div>
             </div>
-        </div>
 
-        <!-- Sample Data Button -->
-        <div class="text-center mb-4">
-            <button type="button" class="btn btn-outline-primary btn-lg" onclick="loadSampleData()">
-                <i class="fas fa-magic me-2"></i>Load Ammr's Sample Data
-            </button>
-            <div class="mt-2">
-                <small class="text-muted">
-                    <i class="fas fa-info-circle me-1"></i>
-                    This will populate the form with real professional experience data for demonstration purposes
-                </small>
+            <!-- Sample Data Button -->
+            <div style="text-align: center; margin-bottom: 32px;">
+                <button type="button" class="btn btn-primary" onclick="loadSampleData()">
+                    <i class="fas fa-magic"></i> Load Ammr's Sample Data
+                </button>
+                <div style="margin-top: 8px;">
+                    <small style="color: var(--text-muted);">
+                        <i class="fas fa-info-circle"></i>
+                        This will populate the form with real professional experience data for demonstration purposes
+                    </small>
+                </div>
             </div>
-        </div>
 
         <!-- Form -->
         <form method="POST" action="/detailed-form" id="detailedResumeForm">
             <!-- Personal Information Section -->
             <div class="form-section" id="personal-section">
-                <h5><i class="fas fa-user me-2"></i>Personal Information</h5>
-                <div class="row">
-                    <div class="col-md-6 mb-3">
+                <h5><i class="fas fa-user"></i> Personal Information</h5>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+                    <div>
                         <label for="name" class="form-label">Full Name *</label>
                         <input type="text" class="form-control" id="name" name="name" required>
                     </div>
-                    <div class="col-md-6 mb-3">
+                    <div>
                         <label for="email" class="form-label">Email *</label>
                         <input type="email" class="form-control" id="email" name="email" required>
                     </div>
                 </div>
-                <div class="row">
-                    <div class="col-md-6 mb-3">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+                    <div>
                         <label for="phone" class="form-label">Phone</label>
                         <input type="tel" class="form-control" id="phone" name="phone">
                     </div>
-                    <div class="col-md-6 mb-3">
+                    <div>
                         <label for="location" class="form-label">Location</label>
                         <input type="text" class="form-control" id="location" name="location" placeholder="City, State, Country">
                     </div>
                 </div>
-                <div class="row">
-                    <div class="col-md-6 mb-3">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+                    <div>
                         <label for="linkedin" class="form-label">LinkedIn URL</label>
                         <input type="url" class="form-control" id="linkedin" name="linkedin" placeholder="https://linkedin.com/in/username">
                     </div>
-                    <div class="col-md-6 mb-3">
+                    <div>
                         <label for="github" class="form-label">GitHub URL</label>
                         <input type="url" class="form-control" id="github" name="github" placeholder="https://github.com/username">
                     </div>
                 </div>
-                <div class="mb-3">
+                <div style="margin-bottom: 20px;">
                     <label for="summary" class="form-label">Professional Summary *</label>
                     <textarea class="form-control" id="summary" name="summary" rows="4" 
                               placeholder="Write a compelling 2-3 sentence overview of your professional background, key strengths, and career objectives..." required></textarea>
-                    <div class="form-text">This is your elevator pitch - make it count!</div>
+                    <div style="color: var(--text-muted); font-size: 0.875rem; margin-top: 4px;">This is your elevator pitch - make it count!</div>
                 </div>
             </div>
 
@@ -388,21 +603,21 @@
             </div>
 
             <!-- Submit Section -->
-            <div class="form-section text-center">
-                <h5><i class="fas fa-rocket me-2"></i>Ready to Generate Your Resume?</h5>
-                <p class="text-muted mb-4">Review your information above and click the button below to proceed to job targeting and resume generation.</p>
+            <div class="form-section" style="text-align: center;">
+                <h5><i class="fas fa-rocket"></i> Ready to Generate Your Resume?</h5>
+                <p style="color: var(--text-secondary); margin-bottom: 24px;">Review your information above and click the button below to proceed to job targeting and resume generation.</p>
                 
                 <!-- Debug button -->
-                <button type="button" class="btn btn-outline-info btn-sm me-2" onclick="testFormData()">
-                    <i class="fas fa-bug me-1"></i>Test Form Data
+                <button type="button" class="btn btn-secondary" style="margin-right: 12px;" onclick="testFormData()">
+                    <i class="fas fa-bug"></i> Test Form Data
                 </button>
                 
-                <button type="submit" class="btn btn-primary btn-lg" id="submitBtn">
-                    <i class="fas fa-magic me-2"></i>Generate My Resume
+                <button type="submit" class="btn btn-primary" id="submitBtn">
+                    <i class="fas fa-magic"></i> Generate My Resume
                 </button>
-                <div class="mt-3">
-                    <small class="text-muted">
-                        <i class="fas fa-info-circle me-1"></i>
+                <div style="margin-top: 16px;">
+                    <small style="color: var(--text-muted);">
+                        <i class="fas fa-info-circle"></i>
                         You'll be able to edit your information and target specific job descriptions in the next step.
                     </small>
                 </div>
@@ -410,32 +625,10 @@
         </form>
     </div>
 
-    <!-- Bootstrap JS -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
-    
-    <script>
-        // Theme switching functionality
-        function initTheme() {
-            const savedTheme = localStorage.getItem('theme') || 'light';
-            document.documentElement.setAttribute('data-theme', savedTheme);
-            updateThemeIcon(savedTheme);
-        }
-
-        function toggleTheme() {
-            const currentTheme = document.documentElement.getAttribute('data-theme');
-            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-            
-            document.documentElement.setAttribute('data-theme', newTheme);
-            localStorage.setItem('theme', newTheme);
-            updateThemeIcon(newTheme);
-        }
-
-        function updateThemeIcon(theme) {
-            const icon = document.getElementById('themeIcon');
-            if (icon) {
-                icon.className = theme === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
-            }
-        }
+        <script>
+        // Form progress tracking
+        let currentStep = 1;
+        const totalSteps = 7;
 
         // Initialize theme when page loads
         document.addEventListener('DOMContentLoaded', function() {
