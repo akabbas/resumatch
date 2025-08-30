@@ -14,6 +14,7 @@ from typing import List, Dict, Any, Optional
 from services.skill_transformer import SkillTransformer
 from services.role_detector import EnhancedRoleDetector
 from services.relevance_filter import RelevanceFilter
+from services.summary_generator import SummaryGenerator
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -31,6 +32,7 @@ class EnhancedDynamicResumeGenerator:
         self.skill_transformer = SkillTransformer()
         self.role_detector = EnhancedRoleDetector()
         self.relevance_filter = RelevanceFilter(threshold=relevance_threshold, max_items=max_items_per_category)
+        self.summary_generator = SummaryGenerator()
         self.use_openai = use_openai
         self.max_pages = max_pages
         self.include_projects = include_projects
@@ -650,8 +652,21 @@ class EnhancedDynamicResumeGenerator:
             # Log filtering results
             self._log_relevance_filtering_results(experience_data, filtered_data)
             
-            # STEP 2: Transform the filtered data for the target role
-            logger.info("🔄 Step 2: Transforming filtered data for target role")
+            # STEP 2: Generate ATS-optimized professional summary
+            logger.info("🎯 Step 2: Generating ATS-optimized professional summary")
+            optimized_summary = self.summary_generator.generate_summary(filtered_data, job_description)
+            
+            # Replace the original summary with the optimized one
+            if 'summary' in filtered_data:
+                original_summary = filtered_data['summary']
+                logger.info(f"📝 Summary optimization: {original_summary[:100]}... → {optimized_summary[:100]}...")
+            else:
+                logger.info(f"📝 New summary generated: {optimized_summary[:100]}...")
+            
+            filtered_data['summary'] = optimized_summary
+            
+            # STEP 3: Transform the filtered data for the target role
+            logger.info("🔄 Step 3: Transforming filtered data for target role")
             transformed_data = self.transform_experience_data(filtered_data, target_role)
             
             # Generate transformation metrics
