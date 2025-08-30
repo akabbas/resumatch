@@ -138,6 +138,7 @@
                         <span class="section-indicator section-incomplete" id="education-indicator">4</span>
                         <span class="section-indicator section-incomplete" id="projects-indicator">5</span>
                         <span class="section-indicator section-incomplete" id="certifications-indicator">6</span>
+                        <span class="section-indicator section-incomplete" id="languages-indicator">7</span>
                     </div>
                     <small class="text-muted mt-2 d-block">Complete each section to proceed</small>
                 </div>
@@ -647,7 +648,8 @@
                 'target-job-section',
                 'education-section',
                 'projects-section',
-                'certifications-section'
+                'certifications-section',
+                'languages-section'
             ];
             
             let completedSections = 0;
@@ -696,7 +698,7 @@
         }
         
         function getSectionName(number) {
-            const names = ['', 'personal', 'experience', 'skills', 'target-job', 'education', 'projects', 'certifications'];
+            const names = ['', 'personal', 'experience', 'skills', 'target-job', 'education', 'projects', 'certifications', 'languages'];
             return names[number] || '';
         }
         
@@ -809,6 +811,9 @@
             lastCertification.querySelector('input[name^="certifications"][name$="[name]"]').value = 'CPQ Developer 2024 Certified Implementation Professional – Oracle Cloud Infrastructure';
             lastCertification.querySelector('input[name^="certifications"][name$="[issuer]"]').value = 'Oracle Cloud Infrastructure';
             lastCertification.querySelector('input[name^="certifications"][name$="[year]"]').value = '2024';
+            
+            // Languages
+            document.getElementById('languages').value = 'English (Native), Spanish (Fluent), Arabic (Native Fluency)';
             
             // Update progress after loading data
             updateProgress();
