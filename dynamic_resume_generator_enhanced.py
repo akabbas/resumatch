@@ -13,6 +13,7 @@ from typing import List, Dict, Any, Optional
 
 from services.skill_transformer import SkillTransformer
 from services.role_detector import EnhancedRoleDetector
+from services.relevance_filter import RelevanceFilter
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -24,14 +25,18 @@ class EnhancedDynamicResumeGenerator:
     Integrates SkillTransformer for intelligent skill and experience adaptation
     """
     
-    def __init__(self, use_openai: bool = False, max_pages: int = 2, include_projects: bool = True, no_transform: bool = False):
+    def __init__(self, use_openai: bool = False, max_pages: int = 2, include_projects: bool = True, no_transform: bool = False, 
+                 relevance_threshold: float = 0.3, max_items_per_category: int = None):
         """Initialize the enhanced resume generator with integrated services and backward compatibility"""
         self.skill_transformer = SkillTransformer()
         self.role_detector = EnhancedRoleDetector()
+        self.relevance_filter = RelevanceFilter(threshold=relevance_threshold, max_items=max_items_per_category)
         self.use_openai = use_openai
         self.max_pages = max_pages
         self.include_projects = include_projects
         self.no_transform = no_transform
+        self.relevance_threshold = relevance_threshold
+        self.max_items_per_category = max_items_per_category
         self.html_template = """
 <!DOCTYPE html>
 <html>
@@ -635,12 +640,23 @@ class EnhancedDynamicResumeGenerator:
             target_role = job_analysis['target_role']
             role_confidence = job_analysis['role_confidence']
             
-            # Transform experience data for the target role
-            transformed_data = self.transform_experience_data(experience_data, target_role)
+            # STEP 1: Apply relevance filtering to ensure only relevant content is included
+            logger.info("🔍 Step 1: Applying relevance filtering to user profile")
+            filtered_data = self.relevance_filter.filter_resume_content(experience_data, job_description)
+            
+            # Store filtered data for PDF generation
+            self.last_filtered_data = filtered_data
+            
+            # Log filtering results
+            self._log_relevance_filtering_results(experience_data, filtered_data)
+            
+            # STEP 2: Transform the filtered data for the target role
+            logger.info("🔄 Step 2: Transforming filtered data for target role")
+            transformed_data = self.transform_experience_data(filtered_data, target_role)
             
             # Generate transformation metrics
             transformation_metrics = self.calculate_transformation_metrics(
-                experience_data, transformed_data, target_role
+                filtered_data, transformed_data, target_role
             )
             
             # Generate HTML content
@@ -654,6 +670,48 @@ class EnhancedDynamicResumeGenerator:
             logger.error(f"Error generating enhanced resume: {e}")
             # Fallback to basic resume generation
             return self._generate_fallback_html(experience_data, job_description)
+    
+    def _log_relevance_filtering_results(self, original_data: Dict, filtered_data: Dict):
+        """Log the results of relevance filtering for transparency"""
+        try:
+            logger.info("📊 Relevance Filtering Results Summary:")
+            
+            # Skills filtering results
+            if 'skills' in original_data and 'skills' in filtered_data:
+                original_skills = len(original_data['skills'])
+                filtered_skills = len(filtered_data['skills'])
+                reduction = original_skills - filtered_skills
+                logger.info(f"  Skills: {original_skills} → {filtered_skills} (-{reduction})")
+            
+            # Experience filtering results
+            if 'experience' in original_data and 'experience' in filtered_data:
+                original_exp = len(original_data['experience'])
+                filtered_exp = len(filtered_data['experience'])
+                reduction = original_exp - filtered_exp
+                logger.info(f"  Experience: {original_exp} → {filtered_exp} (-{reduction})")
+            
+            # Projects filtering results
+            if 'projects' in original_data and 'projects' in filtered_data:
+                original_proj = len(original_data['projects'])
+                filtered_proj = len(filtered_data['projects'])
+                reduction = original_proj - filtered_proj
+                logger.info(f"  Projects: {original_proj} → {filtered_proj} (-{reduction})")
+            
+            # Certifications filtering results
+            if 'certifications' in original_data and 'certifications' in filtered_data:
+                original_certs = len(original_data['certifications'])
+                filtered_certs = len(filtered_data['certifications'])
+                reduction = original_certs - filtered_certs
+                logger.info(f"  Certifications: {original_certs} → {filtered_certs} (-{reduction})")
+            
+            # Add transparency note to filtered data
+            if 'transparency_note' in filtered_data:
+                logger.info(f"  Transparency: {filtered_data['transparency_note']}")
+            
+            logger.info(f"✅ Relevance filtering completed with threshold {self.relevance_threshold}")
+            
+        except Exception as e:
+            logger.error(f"Error logging relevance filtering results: {e}")
 
     def generate_resume(self, job_description: str, experience_data, output_path: str, 
                        name: str = "Your Name", contact_info: str = "email@example.com | phone | location") -> str:
@@ -698,7 +756,7 @@ class EnhancedDynamicResumeGenerator:
                 # Use backward compatibility mode (no transformation)
                 html_content = self._generate_fallback_html(experience_data, job_description)
             else:
-                # Use enhanced AI transformation
+                # Use enhanced AI transformation with relevance filtering
                 html_content = self.generate_enhanced_resume_html(experience_data, job_description)
             
             # Determine output format based on file extension
@@ -728,8 +786,14 @@ class EnhancedDynamicResumeGenerator:
                         contact_info = "email@example.com | phone | location"
                     
                     # Generate Harvard-style PDF with page limit enforcement
+                    # Use filtered data if available (from enhanced generation)
+                    pdf_data = experience_data
+                    if hasattr(self, 'last_filtered_data'):
+                        pdf_data = self.last_filtered_data
+                        logger.info("📄 Using relevance-filtered data for PDF generation")
+                    
                     result_path = generate_harvard_pdf_resume(
-                        experience_data, output_path, name, contact_info,
+                        pdf_data, output_path, name, contact_info,
                         max_pages=self.max_pages, job_description=job_description
                     )
                     return result_path
