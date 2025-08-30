@@ -180,8 +180,23 @@
             min-height: 100px;
         }
         
+        .progress {
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.2);
+        }
+        
         .progress-bar {
             background: var(--accent-primary);
+            height: 100%;
+            transition: width 0.6s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 0.875rem;
         }
         
         .form-progress {
@@ -418,27 +433,27 @@
 
             <!-- Work Experience Section -->
             <div class="form-section" id="experience-section">
-                <h5><i class="fas fa-briefcase me-2"></i>Work Experience</h5>
+                <h5><i class="fas fa-briefcase"></i> Work Experience</h5>
                 <div id="experience-container">
                     <div class="experience-item">
                         <i class="fas fa-times remove-item" onclick="removeExperience(this)"></i>
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+                            <div>
                                 <label class="form-label">Job Title *</label>
                                 <input type="text" class="form-control" name="experience[0][title]" required>
                             </div>
-                            <div class="col-md-6 mb-3">
+                            <div>
                                 <label class="form-label">Company *</label>
                                 <input type="text" class="form-control" name="experience[0][company]" required>
                             </div>
                         </div>
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+                            <div>
                                 <label class="form-label">Duration *</label>
                                 <input type="text" class="form-control" name="experience[0][duration]" 
                                        placeholder="e.g., January 2023 - Present" required>
                             </div>
-                            <div class="col-md-6 mb-3">
+                            <div>
                                 <label class="form-label">Description *</label>
                                 <textarea class="form-control" name="experience[0][description]" rows="3" 
                                           placeholder="Describe your key responsibilities, achievements, and impact in this role..." required></textarea>
@@ -447,30 +462,30 @@
                     </div>
                 </div>
                 <button type="button" class="add-item-btn" onclick="addExperience()">
-                    <i class="fas fa-plus me-2"></i>Add Another Job
+                    <i class="fas fa-plus"></i> Add Another Job
                 </button>
             </div>
 
             <!-- Skills Section -->
             <div class="form-section" id="skills-section">
-                <h5><i class="fas fa-tools me-2"></i>Skills</h5>
-                <div class="mb-3">
+                <h5><i class="fas fa-tools"></i> Skills</h5>
+                <div style="margin-bottom: 20px;">
                     <label for="skills" class="form-label">Technical & Professional Skills *</label>
                     <textarea class="form-control skills-input" id="skills" name="skills" 
                               placeholder="Enter your skills separated by commas. Examples: Python, SQL, Project Management, Leadership, AWS, React..." required></textarea>
-                    <div class="form-text">Separate skills with commas. Include both technical and soft skills.</div>
+                    <div style="color: var(--text-muted); font-size: 0.875rem; margin-top: 4px;">Separate skills with commas. Include both technical and soft skills.</div>
                 </div>
             </div>
 
             <!-- Target Job Section -->
             <div class="form-section" id="target-job-section">
-                <h5><i class="fas fa-bullseye me-2"></i>Target Job Requirements</h5>
-                <div class="mb-3">
+                <h5><i class="fas fa-bullseye"></i> Target Job Requirements</h5>
+                <div style="margin-bottom: 20px;">
                     <label for="target_job_description" class="form-label">Job Description & Requirements</label>
                     <textarea class="form-control" id="target_job_description" name="target_job_description" rows="6" 
                               placeholder="Paste the job description here to generate relevant bullet points. Include requirements, skills needed, and job responsibilities. This will help create targeted, ATS-friendly bullet points for your resume."></textarea>
-                    <div class="form-text">
-                        <i class="fas fa-lightbulb me-1"></i>
+                    <div style="color: var(--text-muted); font-size: 0.875rem; margin-top: 4px;">
+                        <i class="fas fa-lightbulb"></i>
                         <strong>Pro Tip:</strong> Include the full job description with requirements, skills, and responsibilities. 
                         Our AI will analyze this to create relevant bullet points that match the job requirements!
                     </div>
@@ -479,7 +494,7 @@
 
             <!-- Education Section -->
             <div class="form-section" id="education-section">
-                <h5><i class="fas fa-graduation-cap me-2"></i>Education</h5>
+                <h5><i class="fas fa-graduation-cap"></i> Education</h5>
                 <div id="education-container">
                     <div class="education-item">
                         <i class="fas fa-times remove-item" onclick="removeEducation(this)"></i>
@@ -515,13 +530,13 @@
                     </div>
                 </div>
                 <button type="button" class="add-item-btn" onclick="addEducation()">
-                    <i class="fas fa-plus me-2"></i>Add Another Education
+                    <i class="fas fa-plus"></i> Add Another Education
                 </button>
             </div>
 
             <!-- Projects Section -->
             <div class="form-section" id="projects-section">
-                <h5><i class="fas fa-project-diagram me-2"></i>Projects</h5>
+                <h5><i class="fas fa-project-diagram"></i> Projects</h5>
                 <div id="projects-container">
                     <div class="project-item">
                         <i class="fas fa-times remove-item" onclick="removeProject(this)"></i>
@@ -557,13 +572,13 @@
                     </div>
                 </div>
                 <button type="button" class="add-item-btn" onclick="addProject()">
-                    <i class="fas fa-plus me-2"></i>Add Another Project
+                    <i class="fas fa-plus"></i> Add Another Project
                 </button>
             </div>
 
             <!-- Certifications Section -->
             <div class="form-section" id="certifications-section">
-                <h5><i class="fas fa-certificate me-2"></i>Certifications</h5>
+                <h5><i class="fas fa-certificate"></i> Certifications</h5>
                 <div id="certifications-container">
                     <div class="certification-item">
                         <i class="fas fa-times remove-item" onclick="removeCertification(this)"></i>
@@ -587,13 +602,13 @@
                     </div>
                 </div>
                 <button type="button" class="add-item-btn" onclick="addCertification()">
-                    <i class="fas fa-plus me-2"></i>Add Another Certification
+                    <i class="fas fa-plus"></i> Add Another Certification
                 </button>
             </div>
 
             <!-- Languages Section -->
             <div class="form-section" id="languages-section">
-                <h5><i class="fas fa-language me-2"></i>Languages</h5>
+                <h5><i class="fas fa-language"></i> Languages</h5>
                 <div class="mb-3">
                     <label for="languages" class="form-label">Languages You Speak</label>
                     <input type="text" class="form-control" id="languages" name="languages" 
@@ -876,10 +891,10 @@
             const submitBtn = document.getElementById('submitBtn');
             if (completedSections === totalSections) {
                 submitBtn.disabled = false;
-                submitBtn.innerHTML = '<i class="fas fa-magic me-2"></i>Generate My Resume';
+                submitBtn.innerHTML = '<i class="fas fa-magic"></i> Generate My Resume';
             } else {
                 submitBtn.disabled = true;
-                submitBtn.innerHTML = `<i class="fas fa-lock me-2"></i>Complete All Sections (${completedSections}/${totalSections})`;
+                submitBtn.innerHTML = `<i class="fas fa-lock"></i> Complete All Sections (${completedSections}/${totalSections})`;
             }
         }
         
@@ -1014,7 +1029,7 @@
             // Show success message
             const button = event.target;
             const originalText = button.innerHTML;
-            button.innerHTML = '<i class="fas fa-check me-2"></i>Data Loaded Successfully!';
+            button.innerHTML = '<i class="fas fa-check"></i> Data Loaded Successfully!';
             button.className = 'btn btn-success btn-lg';
             
             setTimeout(() => {
@@ -1131,7 +1146,7 @@
             // Show loading state
             const submitBtn = document.getElementById('submitBtn');
             const originalText = submitBtn.innerHTML;
-            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Processing...';
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
             submitBtn.disabled = true;
             
             // Submit form data
@@ -1147,7 +1162,7 @@
                 console.log('📋 Response data:', data);
                 if (data.success) {
                     // Show success message
-                    submitBtn.innerHTML = '<i class="fas fa-check me-2"></i>Resume Generated!';
+                    submitBtn.innerHTML = '<i class="fas fa-check"></i> Resume Generated!';
                     submitBtn.className = 'btn btn-success btn-lg';
                     
                     // Redirect to view resume page after a short delay
