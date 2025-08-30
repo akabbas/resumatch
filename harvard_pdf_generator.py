@@ -799,9 +799,13 @@ class HarvardStylePDFGenerator:
         logger.info("✅ Step 2: Validating resume content against Harvard-style rules")
         validation_results = self._validate_resume_content(enhanced_data)
         
-        # STEP 3: Spell-check resume content
-        logger.info("🔤 Step 3: Performing spell-check on resume content")
-        spell_check_results = self._spell_check_resume(enhanced_data)
+        # STEP 3: Optimize bullet points for maximum impact
+        logger.info("🎯 Step 3: Optimizing bullet points for maximum impact and scannability")
+        optimized_data = self._optimize_bullet_points(enhanced_data)
+        
+        # STEP 4: Spell-check resume content
+        logger.info("🔤 Step 4: Performing spell-check on resume content")
+        spell_check_results = self._spell_check_resume(optimized_data)
         
         # Log validation results
         logger.info(f"📊 Validation Results: Score {validation_results['compliance_score']}/100, Grade {validation_results['overall_grade']}")
@@ -820,11 +824,16 @@ class HarvardStylePDFGenerator:
                 for word, correction in spell_check_results['corrections'].items():
                     logger.warning(f"  '{word}' → '{correction}'")
         
-        # Use enhanced data for generation
-        experience_data = enhanced_data
+        # Use optimized data for generation
+        experience_data = optimized_data
         
-        # Store validation and spell-check results for user access
+        # Store validation, optimization, and spell-check results for user access
         self.last_validation_results = validation_results
+        self.last_optimization_results = {
+            'bullet_points_optimized': True,
+            'experience_entries': len(optimized_data.get('experience', [])),
+            'project_entries': len(optimized_data.get('projects', []))
+        }
         self.last_spell_check_results = spell_check_results
         
         # Initialize compression settings
@@ -972,10 +981,99 @@ class HarvardStylePDFGenerator:
         if hasattr(self, 'last_spell_check_results'):
             return self.last_spell_check_results
         else:
+                    return {
+            'spell_check_enabled': False,
+            'message': 'No spell-check results available - run generate_harvard_pdf first'
+        }
+    
+    def get_optimization_results(self) -> Dict[str, any]:
+        """
+        Get the bullet point optimization results from the last resume generation
+        
+        Returns:
+            Dict containing optimization results and statistics
+        """
+        if hasattr(self, 'last_optimization_results'):
+            return self.last_optimization_results
+        else:
             return {
-                'spell_check_enabled': False,
-                'message': 'No spell-check results available - run generate_harvard_pdf first'
+                'bullet_points_optimized': False,
+                'message': 'No optimization results available - run generate_harvard_pdf first'
             }
+    
+    def _optimize_bullet_points(self, experience_data: Dict) -> Dict:
+        """
+        Optimize bullet points for maximum impact and scannability
+        
+        Args:
+            experience_data: Resume data with experience descriptions
+            
+        Returns:
+            Optimized resume data with focused bullet points
+        """
+        try:
+            if not self.enable_validation or not self.skill_transformer:
+                logger.info("Bullet point optimization disabled - returning original data")
+                return experience_data
+            
+            optimized_data = experience_data.copy()
+            
+            # Optimize experience bullet points
+            if 'experience' in optimized_data:
+                optimized_experience = []
+                for exp in optimized_data['experience']:
+                    optimized_exp = exp.copy()
+                    
+                    if 'description' in optimized_exp and isinstance(optimized_exp['description'], list):
+                        # Apply bullet point splitting and optimization
+                        original_count = len(optimized_exp['description'])
+                        
+                        # Split long bullet points
+                        split_bullets = self.skill_transformer.split_bullet_points(optimized_exp['description'])
+                        
+                        # Optimize to target count (3-5 per job)
+                        target_count = min(5, max(3, original_count))  # Aim for 3-5 bullets
+                        optimized_bullets = self.skill_transformer.optimize_bullet_point_count(
+                            split_bullets, target_count=target_count
+                        )
+                        
+                        optimized_exp['description'] = optimized_bullets
+                        
+                        logger.info(f"  {exp.get('title', 'Unknown')}: {original_count} → {len(split_bullets)} → {len(optimized_bullets)} bullets")
+                    
+                    optimized_experience.append(optimized_exp)
+                
+                optimized_data['experience'] = optimized_experience
+            
+            # Optimize project bullet points
+            if 'projects' in optimized_data:
+                optimized_projects = []
+                for proj in optimized_data['projects']:
+                    optimized_proj = proj.copy()
+                    
+                    if 'description' in optimized_proj and isinstance(optimized_proj['description'], list):
+                        original_count = len(optimized_proj['description'])
+                        
+                        # Split and optimize project descriptions
+                        split_bullets = self.skill_transformer.split_bullet_points(optimized_proj['description'])
+                        optimized_bullets = self.skill_transformer.optimize_bullet_point_count(
+                            split_bullets, target_count=3  # Projects get 3 bullets max
+                        )
+                        
+                        optimized_proj['description'] = optimized_bullets
+                        
+                        logger.info(f"  {proj.get('name', 'Unknown')}: {original_count} → {len(split_bullets)} → {len(optimized_bullets)} bullets")
+                    
+                    optimized_projects.append(optimized_proj)
+                
+                optimized_data['projects'] = optimized_projects
+            
+            logger.info("✅ Bullet points optimized for maximum impact and scannability")
+            return optimized_data
+            
+        except Exception as e:
+            logger.error(f"Error optimizing bullet points: {e}")
+            return experience_data
     
     def _spell_check_resume(self, experience_data: Dict) -> Dict[str, any]:
         """

@@ -155,10 +155,26 @@ class SkillTransformer:
                     if bullet:  # Skip empty bullets
                         transformed_bullet = self._apply_harvard_rules(bullet, target_role)
                         transformed_bullets.append(transformed_bullet)
-                return transformed_bullets
+                
+                # STEP 2: Split long bullet points into focused achievements
+                logger.info("✂️ Splitting long bullet points into focused achievements")
+                split_bullets = self.split_bullet_points(transformed_bullets)
+                
+                # STEP 3: Optimize bullet point count (target 3-5 per job)
+                logger.info("🎯 Optimizing bullet point count for maximum impact")
+                optimized_bullets = self.optimize_bullet_point_count(split_bullets, target_count=5)
+                
+                logger.info(f"Bullet points optimized: {len(transformed_bullets)} → {len(split_bullets)} → {len(optimized_bullets)}")
+                return optimized_bullets
             else:
                 # Handle single description string
-                return self._apply_harvard_rules(description, target_role)
+                transformed = self._apply_harvard_rules(description, target_role)
+                
+                # Split and optimize single description
+                split_bullets = self.split_bullet_points(transformed)
+                optimized_bullets = self.optimize_bullet_point_count(split_bullets, target_count=3)
+                
+                return optimized_bullets
                 
         except Exception as e:
             logger.error(f"Error transforming description: {e}")
@@ -292,6 +308,262 @@ class SkillTransformer:
         text = self._remove_personal_pronouns(text)
         
         return text
+    
+    def split_bullet_points(self, bullet_points: Union[str, List[str]]) -> List[str]:
+        """
+        Split long bullet points into focused, single-achievement points
+        
+        Args:
+            bullet_points: Original bullet points (string or list)
+            
+        Returns:
+            List of focused, single-achievement bullet points
+        """
+        if not bullet_points:
+            return []
+        
+        # Handle single string input
+        if isinstance(bullet_points, str):
+            bullet_points = [bullet_points]
+        
+        split_bullets = []
+        
+        for bullet in bullet_points:
+            if not bullet or not isinstance(bullet, str):
+                continue
+            
+            # Split the bullet point into focused achievements
+            focused_bullets = self._split_single_bullet(bullet)
+            split_bullets.extend(focused_bullets)
+        
+        return split_bullets
+    
+    def _split_single_bullet(self, bullet: str) -> List[str]:
+        """
+        Split a single bullet point into focused achievements
+        
+        Args:
+            bullet: Original bullet point text
+            
+        Returns:
+            List of focused bullet points
+        """
+        if not bullet or len(bullet.strip()) < 20:
+            # Too short to split meaningfully
+            return [bullet.strip()]
+        
+        # Clean up the bullet point
+        bullet = bullet.strip()
+        
+        # Split by common conjunctions and separators
+        split_patterns = [
+            r'\s+and\s+',           # "and" with spaces
+            r'\s+then\s+',          # "then" with spaces
+            r'\s+;\s+',             # semicolon with spaces
+            r'\s+\.\s+',            # period with spaces (multiple sentences)
+            r'\s+while\s+',         # "while" with spaces
+            r'\s+as\s+well\s+as\s+', # "as well as" with spaces
+            r'\s+along\s+with\s+',   # "along with" with spaces
+            r'\s+in\s+addition\s+to\s+', # "in addition to" with spaces
+            r'\s+plus\s+',          # "plus" with spaces
+            r'\s+also\s+',          # "also" with spaces
+        ]
+        
+        # Try to split by each pattern
+        for pattern in split_patterns:
+            if re.search(pattern, bullet, re.IGNORECASE):
+                parts = re.split(pattern, bullet, flags=re.IGNORECASE)
+                if len(parts) > 1:
+                    return self._process_split_parts(parts, pattern)
+        
+        # If no splitting patterns found, try to split by sentence boundaries
+        return self._split_by_sentences(bullet)
+    
+    def _process_split_parts(self, parts: List[str], splitter: str) -> List[str]:
+        """
+        Process split parts and create focused bullet points
+        
+        Args:
+            parts: List of split text parts
+            splitter: The pattern used for splitting
+            
+        Returns:
+            List of focused bullet points
+        """
+        focused_bullets = []
+        
+        for part in parts:
+            part = part.strip()
+            if not part:
+                continue
+            
+            # Clean up the part
+            part = self._cleanup_split_part(part)
+            
+            # Ensure it's a complete thought
+            if self._is_complete_thought(part):
+                focused_bullets.append(part)
+            else:
+                # Try to merge with previous part if this one is incomplete
+                if focused_bullets:
+                    merged = self._merge_incomplete_parts(focused_bullets[-1], part)
+                    if merged:
+                        focused_bullets[-1] = merged
+                    else:
+                        focused_bullets.append(part)
+                else:
+                    focused_bullets.append(part)
+        
+        return focused_bullets
+    
+    def _cleanup_split_part(self, part: str) -> str:
+        """Clean up a split part to make it a proper bullet point"""
+        # Remove leading/trailing punctuation
+        part = re.sub(r'^[.,;:\s]+', '', part)
+        part = re.sub(r'[.,;:\s]+$', '', part)
+        
+        # Ensure proper capitalization
+        if part and not part[0].isupper():
+            part = part[0].upper() + part[1:]
+        
+        # Clean up extra spaces
+        part = re.sub(r'\s+', ' ', part)
+        
+        return part.strip()
+    
+    def _is_complete_thought(self, text: str) -> bool:
+        """Check if a text fragment is a complete, impactful thought"""
+        if not text or len(text.strip()) < 10:
+            return False
+        
+        # Check if it starts with an action verb
+        action_verbs = [
+            'developed', 'created', 'implemented', 'designed', 'built', 'optimized',
+            'improved', 'increased', 'decreased', 'reduced', 'managed', 'led',
+            'coordinated', 'facilitated', 'established', 'streamlined', 'accelerated',
+            'enhanced', 'strengthened', 'expanded', 'launched', 'delivered'
+        ]
+        
+        text_lower = text.lower().strip()
+        for verb in action_verbs:
+            if text_lower.startswith(verb):
+                return True
+        
+        # Check if it contains a quantifiable result
+        if re.search(r'\d+%|\d+x|\$\d+|\d+\s+(users|customers|projects|features)', text):
+            return True
+        
+        # Check if it's a complete sentence (has subject and verb)
+        if re.search(r'\b\w+\b.*\b\w+ed\b', text):
+            return True
+        
+        return False
+    
+    def _merge_incomplete_parts(self, part1: str, part2: str) -> str:
+        """Try to merge two incomplete parts into a complete thought"""
+        combined = f"{part1} and {part2}"
+        
+        if self._is_complete_thought(combined):
+            return combined
+        
+        return None
+    
+    def _split_by_sentences(self, bullet: str) -> List[str]:
+        """Split bullet point by sentence boundaries if no other patterns found"""
+        # Split by sentence endings
+        sentences = re.split(r'\.\s+', bullet)
+        
+        if len(sentences) <= 1:
+            return [bullet]
+        
+        focused_bullets = []
+        for sentence in sentences:
+            sentence = sentence.strip()
+            if sentence and self._is_complete_thought(sentence):
+                # Add period back if it was removed
+                if not sentence.endswith('.'):
+                    sentence += '.'
+                focused_bullets.append(sentence)
+        
+        return focused_bullets if focused_bullets else [bullet]
+    
+    def optimize_bullet_point_count(self, bullet_points: List[str], target_count: int = 4) -> List[str]:
+        """
+        Optimize the number of bullet points to target count
+        
+        Args:
+            bullet_points: List of bullet points
+            target_count: Target number of bullet points (default: 4)
+            
+        Returns:
+            Optimized list of bullet points
+        """
+        if not bullet_points:
+            return []
+        
+        if len(bullet_points) <= target_count:
+            return bullet_points
+        
+        # Prioritize bullet points by impact and relevance
+        scored_bullets = []
+        
+        for i, bullet in enumerate(bullet_points):
+            score = self._score_bullet_point(bullet)
+            scored_bullets.append((score, i, bullet))
+        
+        # Sort by score (highest first)
+        scored_bullets.sort(key=lambda x: x[0], reverse=True)
+        
+        # Take top bullet points
+        top_bullets = [item[2] for item in scored_bullets[:target_count]]
+        
+        # Sort back to original order
+        top_bullets.sort(key=lambda x: bullet_points.index(x))
+        
+        return top_bullets
+    
+    def _score_bullet_point(self, bullet: str) -> float:
+        """Score a bullet point based on impact and quality"""
+        if not bullet:
+            return 0.0
+        
+        score = 0.0
+        
+        # Length bonus (optimal length is 50-100 characters)
+        length = len(bullet)
+        if 50 <= length <= 100:
+            score += 2.0
+        elif 30 <= length <= 150:
+            score += 1.0
+        
+        # Quantification bonus
+        if re.search(r'\d+%|\d+x|\$\d+|\d+\s+(users|customers|projects|features)', bullet):
+            score += 3.0
+        
+        # Action verb bonus
+        action_verbs = [
+            'developed', 'created', 'implemented', 'designed', 'built', 'optimized',
+            'improved', 'increased', 'decreased', 'reduced', 'managed', 'led'
+        ]
+        bullet_lower = bullet.lower()
+        for verb in action_verbs:
+            if bullet_lower.startswith(verb):
+                score += 2.0
+                break
+        
+        # Technology mention bonus
+        tech_terms = ['python', 'javascript', 'react', 'aws', 'docker', 'sql', 'api']
+        for tech in tech_terms:
+            if tech in bullet_lower:
+                score += 1.0
+        
+        # Business impact bonus
+        impact_terms = ['improved', 'increased', 'decreased', 'reduced', 'optimized', 'streamlined']
+        for term in impact_terms:
+            if term in bullet_lower:
+                score += 1.5
+        
+        return score
 
     def transform_skill(self, skill: str, target_role: str) -> str:
         """
