@@ -298,6 +298,36 @@
             border-color: var(--accent-primary);
         }
 
+        /* Scenario Buttons */
+        .scenario-btn {
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 500;
+            font-size: 0.875rem;
+            border: 2px solid var(--border-color);
+            background: var(--bg-tertiary);
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .scenario-btn:hover {
+            border-color: var(--accent-primary);
+            color: var(--text-primary);
+            transform: translateY(-1px);
+        }
+
+        .scenario-btn.active {
+            border-color: var(--accent-primary);
+            background: var(--accent-primary);
+            color: white;
+            box-shadow: var(--shadow-glow);
+        }
+
         /* Main Content */
         .main-content {
             padding-top: 100px;
@@ -373,6 +403,31 @@
                     </div>
                     <small style="color: var(--text-muted);">Complete each section to proceed</small>
                 </div>
+            </div>
+
+            <!-- Scenario Selector -->
+            <div style="text-align: center; margin-bottom: 24px;">
+                <h6 style="color: var(--text-secondary); margin-bottom: 16px; font-weight: 500;">
+                    <i class="fas fa-briefcase"></i> Choose Your Target Role
+                </h6>
+                <div style="display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px;">
+                    <button type="button" class="scenario-btn active" data-scenario="software_engineer_fullstack" onclick="selectScenario(this, 'software_engineer_fullstack')">
+                        <i class="fas fa-code"></i> Software Engineer II
+                    </button>
+                    <button type="button" class="scenario-btn" data-scenario="business_analyst" onclick="selectScenario(this, 'business_analyst')">
+                        <i class="fas fa-chart-line"></i> Business Analyst
+                    </button>
+                    <button type="button" class="scenario-btn" data-scenario="data_analyst" onclick="selectScenario(this, 'data_analyst')">
+                        <i class="fas fa-database"></i> Data Analyst
+                    </button>
+                    <button type="button" class="scenario-btn" data-scenario="salesforce_admin" onclick="selectScenario(this, 'salesforce_admin')">
+                        <i class="fas fa-cloud"></i> Salesforce Admin
+                    </button>
+                </div>
+                <small style="color: var(--text-muted);">
+                    <i class="fas fa-info-circle"></i>
+                    Select your target role to customize the sample data and job description
+                </small>
             </div>
 
             <!-- Sample Data Button -->
@@ -920,6 +975,36 @@
             });
         }
 
+        // Scenario Selection Functions
+        let currentScenario = 'software_engineer_fullstack';
+        
+        function selectScenario(button, scenario) {
+            // Update active state
+            document.querySelectorAll('.scenario-btn').forEach(btn => btn.classList.remove('active'));
+            button.classList.add('active');
+            currentScenario = scenario;
+            
+            // Update the form based on selected scenario
+            updateFormForScenario(scenario);
+        }
+        
+        function updateFormForScenario(scenario) {
+            // Update target job description based on scenario
+            const targetJobDescriptionField = document.getElementById('target_job_description');
+            
+            const jobDescriptions = {
+                'software_engineer_fullstack': 'Software Engineer II, Fullstack is responsible for building fast, accessible, and thoughtfully designed products. You\'ll collaborate with our Product and Design teams to shape application architecture, enhance user experiences, improve developer workflows, and support robust deployment and testing strategies.\n\nResponsibilities:\n- Partner with product managers to lead the technical planning of member experience improvements\n- Contribute across the full stack of web technology, frontend, API, and backend\n- Design systems that span multiple services to allow consistent, fast, clean data flow\n- Swiftly address any issues and invest in resolutions that improve the product\'s reliability going forward\n- Participate in and influence technical decisions of the wider Applications Engineering team\n- Promote software engineering best practices across teams\n\nQualifications:\n- 3+ years of experience creating and maintaining APIs (REST, GraphQL)\n- Experience delivering scalable, reliable, high-quality user experiences\n- Hands-on experience with full stack development\n- Experience in our current technologies is a bonus: React, Go, GraphQL, Docker, or AWS',
+                'business_analyst': 'We are seeking a talented Business Systems Analyst to join our Revenue Operations team. You will be responsible for optimizing our quote-to-cash processes and integrating CRM/ERP systems.\n\nRequirements:\n- 2+ years of experience with business systems analysis\n- Strong experience with Salesforce CRM and Oracle CPQ\n- Experience with Python scripting and SQL databases\n- Knowledge of REST API integrations\n- Experience with workflow automation and process optimization',
+                'data_analyst': 'We are looking for a Senior Data Analyst to join our Analytics team. You will be responsible for analyzing business data, creating reports, and providing insights to support strategic decision-making.\n\nRequirements:\n- 3+ years of experience in data analysis\n- Strong SQL and Python programming skills\n- Experience with data visualization tools (Tableau, Power BI)\n- Knowledge of statistical analysis and modeling\n- Experience with ETL processes and data warehousing',
+                'salesforce_admin': 'We are looking for a Salesforce Administrator to join our team. You will be responsible for managing our Salesforce org, implementing automation, and ensuring optimal system performance.\n\nRequirements:\n- 2+ years of Salesforce administration experience\n- Salesforce Administrator certification\n- Experience with Process Builder, Flow, and Workflow Rules\n- Knowledge of Salesforce security and user management\n- Experience with custom objects, fields, and validation rules'
+            };
+            
+            if (targetJobDescriptionField && jobDescriptions[scenario]) {
+                targetJobDescriptionField.value = jobDescriptions[scenario];
+                updateProgress(); // Update progress after changing job description
+            }
+        }
+        
         // Load Sample Data Function
         function loadSampleData() {
             // Personal Information
@@ -1022,6 +1107,9 @@
             
             // Languages
             document.getElementById('languages').value = 'English (Native), Spanish (Fluent), Arabic (Native Fluency)';
+            
+            // Target Job Description - Use current scenario
+            updateFormForScenario(currentScenario);
             
             // Update progress after loading data
             updateProgress();

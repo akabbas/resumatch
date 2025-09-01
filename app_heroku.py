@@ -502,6 +502,13 @@ def get_sample_data():
             "company": "SalesForce Solutions",
             "job_description": "We are looking for a Salesforce Administrator to join our team. You will be responsible for managing our Salesforce org, implementing automation, and ensuring optimal system performance.\n\nRequirements:\n- 2+ years of Salesforce administration experience\n- Salesforce Administrator certification\n- Experience with Process Builder, Flow, and Workflow Rules\n- Knowledge of Salesforce security and user management\n- Experience with custom objects, fields, and validation rules",
             "skills": "Salesforce CRM, Process Builder, Flow, Workflow Rules, User Management, Security, Custom Objects, Validation Rules, Reports & Dashboards, Data Import/Export, Apex, Lightning Components"
+        },
+        "software_engineer_fullstack": {
+            "summary": "Full-stack Software Engineer with 3+ years of experience building fast, accessible, and thoughtfully designed products. Skilled in React, Go, GraphQL, Docker, and AWS with a focus on scalable, reliable, high-quality user experiences.",
+            "job_title": "Software Engineer II, Fullstack",
+            "company": "Included Health",
+            "job_description": "Software Engineer II, Fullstack is responsible for building fast, accessible, and thoughtfully designed products. You'll collaborate with our Product and Design teams to shape application architecture, enhance user experiences, improve developer workflows, and support robust deployment and testing strategies.\n\nResponsibilities:\n- Partner with product managers to lead the technical planning of member experience improvements\n- Contribute across the full stack of web technology, frontend, API, and backend\n- Design systems that span multiple services to allow consistent, fast, clean data flow\n- Swiftly address any issues and invest in resolutions that improve the product's reliability going forward\n- Participate in and influence technical decisions of the wider Applications Engineering team\n- Promote software engineering best practices across teams\n\nQualifications:\n- 3+ years of experience creating and maintaining APIs (REST, GraphQL)\n- Experience delivering scalable, reliable, high-quality user experiences\n- Hands-on experience with full stack development\n- Experience in our current technologies is a bonus: React, Go, GraphQL, Docker, or AWS",
+            "skills": "React, Go, GraphQL, Docker, AWS, REST APIs, Full Stack Development, System Design, API Development, User Experience Design, Software Engineering Best Practices, Testing, Deployment, Scalability, Reliability"
         }
     }
     
