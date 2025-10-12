@@ -647,12 +647,21 @@
                 <a href="/" class="nav-link">Home</a>
                 <a href="/form" class="nav-link active">Simple Form</a>
                 <a href="/detailed-form" class="nav-link">Detailed Form</a>
-                <a href="/dashboard" class="nav-link">Dashboard</a>
-                <a href="/profile" class="nav-link">Profile</a>
+                {% if current_user.is_authenticated %}
+                <a href="/auth/dashboard" class="nav-link">Dashboard</a>
+                <a href="/auth/profile" class="nav-link">Profile</a>
+                {% else %}
+                <a href="/auth/login" class="nav-link">Sign In</a>
+                <a href="/auth/register" class="nav-link">Sign Up</a>
+                {% endif %}
             </div>
+            {% if current_user.is_authenticated %}
             <div class="profile-nav">
-                <div class="profile-avatar" onclick="window.location.href='/profile'">👤</div>
+                <div class="profile-avatar" onclick="window.location.href='/auth/profile'" title="{{ current_user.get_full_name() }}">
+                    {{ current_user.get_full_name()[0].upper() }}
+                </div>
             </div>
+            {% endif %}
         </div>
     </nav>
 
@@ -712,12 +721,35 @@
                     </div>
                 </div>
 
+                <!-- Resume Upload Section -->
+                <div class="sample-data-section" style="margin-bottom: 1.5rem;">
+                    <div class="sample-data-header">
+                        <div class="sample-data-icon">📄</div>
+                        <div>
+                            <div class="sample-data-title">Upload Your Existing Resume</div>
+                            <div class="sample-data-description">Upload a PDF or Word document to auto-fill your information</div>
+                        </div>
+                    </div>
+                    
+                    <div style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
+                        <input type="file" id="resumeFileInput" accept=".pdf,.doc,.docx" style="display: none;" onchange="handleResumeUpload(event)">
+                        <button type="button" class="btn btn-primary" onclick="document.getElementById('resumeFileInput').click()">
+                            <span>Choose File</span>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+                            </svg>
+                        </button>
+                        <span id="fileNameDisplay" style="color: var(--text-secondary); font-size: 0.875rem;">No file chosen</span>
+                    </div>
+                    <div id="uploadStatus" style="margin-top: 1rem; display: none;"></div>
+                </div>
+
                 <!-- Sample Data Section -->
                 <div class="sample-data-section">
                     <div class="sample-data-header">
                         <div class="sample-data-icon">🎯</div>
                         <div>
-                            <div class="sample-data-title">Quick Start with Sample Data</div>
+                            <div class="sample-data-title">Or Try Sample Data</div>
                             <div class="sample-data-description">Choose a job scenario or load sample data to see how it works</div>
                         </div>
                     </div>
@@ -798,13 +830,13 @@
                     <!-- Step 2: Your Experience -->
                     <div class="form-group" data-step="2">
                         <label for="summary" class="form-label">Professional Summary</label>
-                        <textarea id="summary" name="summary" class="form-input" placeholder="Brief overview of your professional background and key strengths..." required></textarea>
+                        <textarea id="summary" name="summary" class="form-input" placeholder="Brief overview of your professional background and key strengths..." required>{{ prepopulated.get('summary', '') if prepopulated else '' }}</textarea>
                     </div>
 
                     <!-- Step 3: Skills & Generate -->
                     <div class="form-group" data-step="3">
                         <label for="skills" class="form-label">Skills (comma-separated)</label>
-                        <input type="text" id="skills" name="skills" class="form-input" placeholder="e.g., Python, SQL, Tableau, Data Analysis, Machine Learning" required>
+                        <input type="text" id="skills" name="skills" class="form-input" placeholder="e.g., Python, SQL, Tableau, Data Analysis, Machine Learning" value="{{ prepopulated.get('skills', '') if prepopulated else '' }}" required>
                     </div>
 
                     <!-- Form Actions -->
@@ -848,6 +880,60 @@
         let currentStep = 1;
         const totalSteps = 3;
         let currentScenario = 'data_analyst';
+
+        // Handle resume file upload
+        function handleResumeUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            // Display file name
+            document.getElementById('fileNameDisplay').textContent = file.name;
+            
+            // Show loading status
+            const statusDiv = document.getElementById('uploadStatus');
+            statusDiv.style.display = 'block';
+            statusDiv.innerHTML = '<div style="color: var(--accent-primary);">⏳ Parsing your resume...</div>';
+            
+            // Create form data and upload
+            const formData = new FormData();
+            formData.append('resume_file', file);
+            
+            fetch('/upload-resume', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success && data.parsed_data) {
+                    const parsed = data.parsed_data;
+                    
+                    // Auto-fill form fields
+                    if (parsed.summary) {
+                        document.getElementById('summary').value = parsed.summary;
+                    }
+                    if (parsed.skills) {
+                        const skillsStr = Array.isArray(parsed.skills) ? parsed.skills.join(', ') : parsed.skills;
+                        document.getElementById('skills').value = skillsStr;
+                    }
+                    
+                    // Show all form steps
+                    currentStep = totalSteps;
+                    updateStepDisplay();
+                    
+                    // Show success message
+                    statusDiv.innerHTML = '<div style="color: var(--success-color);">✓ Resume parsed successfully! Fields have been auto-filled.</div>';
+                    setTimeout(() => {
+                        statusDiv.style.display = 'none';
+                    }, 5000);
+                } else {
+                    statusDiv.innerHTML = '<div style="color: var(--error-color);">⚠ Failed to parse resume: ' + (data.message || 'Unknown error') + '</div>';
+                }
+            })
+            .catch(error => {
+                console.error('Upload error:', error);
+                statusDiv.innerHTML = '<div style="color: var(--error-color);">⚠ Upload failed. Please try again or fill the form manually.</div>';
+            });
+        }
 
         // Initialize form
         document.addEventListener('DOMContentLoaded', function() {
@@ -977,6 +1063,11 @@
                     const scenarios = data.scenarios || {};
                     const scenario = scenarios[currentScenario] || scenarios['data_analyst'] || {};
                     
+                    if (!scenario || !scenario.job_title) {
+                        alert('Sample data for this scenario is not available. Please try a different scenario.');
+                        return;
+                    }
+                    
                     // Populate form fields with error handling
                     const fields = {
                         'job_title': scenario.job_title,
@@ -993,12 +1084,20 @@
                         }
                     });
                     
-                    // Show success message
-                    console.log('Sample data loaded successfully for:', currentScenario);
+                    // Show success notification
+                    const notification = document.createElement('div');
+                    notification.style.cssText = 'position: fixed; top: 80px; right: 20px; background: var(--success-color); color: white; padding: 1rem 2rem; border-radius: 8px; box-shadow: var(--shadow-soft); z-index: 9999; animation: fadeInUp 0.3s ease-out;';
+                    notification.innerHTML = `✓ Sample data loaded for ${scenario.job_title}`;
+                    document.body.appendChild(notification);
+                    setTimeout(() => {
+                        notification.style.opacity = '0';
+                        notification.style.transition = 'opacity 0.3s ease-out';
+                        setTimeout(() => notification.remove(), 300);
+                    }, 3000);
                 })
                 .catch(error => {
                     console.error('Error loading sample data:', error);
-                    alert('Error loading sample data. Please try again.');
+                    alert('Error loading sample data: ' + (error.message || 'Network error. Please check your connection and try again.'));
                 });
         }
 

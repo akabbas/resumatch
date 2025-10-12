@@ -21,7 +21,7 @@ from auth import auth
 
 app = Flask(__name__)
 app.secret_key = 'resumatch-secret-key-2024'
-app.config['VERSION'] = '2.1.2'
+app.config['VERSION'] = '2.2.0'
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'dev-secret-key-change-in-production')
 app.config['MAX_CONTENT_LENGTH'] = 10 * 1024 * 1024  # 10MB max file size
 
@@ -65,7 +65,15 @@ os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 # Register blueprints
 app.register_blueprint(auth)
 
-# Database initialization route
+# Initialize database tables automatically
+with app.app_context():
+    try:
+        db.create_all()
+        app.logger.info("Database tables initialized successfully")
+    except Exception as e:
+        app.logger.error(f"Error initializing database: {e}")
+
+# Database initialization route (kept for manual triggering if needed)
 @app.route('/init-db')
 def init_db():
     """Initialize database tables"""
@@ -80,17 +88,78 @@ def allowed_file(filename):
     """Check if file extension is allowed"""
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
+# Global Error Handlers
+@app.errorhandler(404)
+def not_found_error(error):
+    """Handle 404 errors"""
+    if request.path.startswith('/api/'):
+        return jsonify({'success': False, 'message': 'Endpoint not found', 'error': '404'}), 404
+    return render_template('404.html'), 404
+
+@app.errorhandler(500)
+def internal_error(error):
+    """Handle 500 errors"""
+    db.session.rollback()  # Rollback any failed database transactions
+    app.logger.error(f'Server Error: {error}')
+    if request.path.startswith('/api/'):
+        return jsonify({'success': False, 'message': 'Internal server error', 'error': '500'}), 500
+    return render_template('500.html'), 500
+
+@app.errorhandler(400)
+def bad_request_error(error):
+    """Handle 400 errors"""
+    if request.path.startswith('/api/'):
+        return jsonify({'success': False, 'message': 'Bad request', 'error': '400'}), 400
+    return jsonify({'success': False, 'message': 'Bad request - please check your input'}), 400
+
+@app.errorhandler(403)
+def forbidden_error(error):
+    """Handle 403 errors"""
+    if request.path.startswith('/api/'):
+        return jsonify({'success': False, 'message': 'Access forbidden', 'error': '403'}), 403
+    flash('You do not have permission to access this resource.', 'error')
+    return redirect(url_for('index'))
+
 @app.route('/')
 def index():
     """Main page with resume generation form"""
     return render_template('index.html')
+
+@app.route('/dashboard')
+def dashboard():
+    """Public dashboard route - redirects to auth dashboard if logged in"""
+    if current_user.is_authenticated:
+        return redirect(url_for('auth.dashboard'))
+    # For non-authenticated users, redirect to login
+    flash('Please log in to access your dashboard.', 'info')
+    return redirect(url_for('auth.login'))
+
+@app.route('/profile')
+def profile():
+    """Public profile route - redirects to auth profile if logged in"""
+    if current_user.is_authenticated:
+        return redirect(url_for('auth.profile'))
+    # For non-authenticated users, redirect to login
+    flash('Please log in to access your profile.', 'info')
+    return redirect(url_for('auth.login'))
 
 @app.route('/form')
 def form():
     """Resume form page"""
     # Check if we have resume data from the detailed form
     resume_data = session.get('resume_data', {})
-    return render_template('form.html', resume_data=resume_data)
+    
+    # Pre-populate form fields from session if available
+    prepopulated = {}
+    if resume_data:
+        prepopulated = {
+            'summary': resume_data.get('summary', ''),
+            'skills': ', '.join(resume_data.get('skills', [])) if isinstance(resume_data.get('skills'), list) else resume_data.get('skills', ''),
+            'name': resume_data.get('contact', {}).get('name', '') if isinstance(resume_data.get('contact'), dict) else '',
+            'email': resume_data.get('contact', {}).get('email', '') if isinstance(resume_data.get('contact'), dict) else ''
+        }
+    
+    return render_template('form.html', resume_data=resume_data, prepopulated=prepopulated)
 
 @app.route('/form', methods=['POST'])
 @csrf.exempt
@@ -186,6 +255,7 @@ def form_submit():
         }), 500
 
 @app.route('/generate', methods=['POST'])
+@csrf.exempt
 def generate_resume():
     """Generate resume from form data"""
     try:
@@ -282,6 +352,7 @@ def generate_resume():
         return jsonify({'success': False, 'message': str(e)})
 
 @app.route('/upload-resume', methods=['POST'])
+@csrf.exempt
 def upload_resume():
     """Handle resume file upload and parsing"""
     try:
@@ -379,6 +450,31 @@ def view_resume(filename):
 @app.route('/api/sample-data')
 def get_sample_data():
     """Get sample data for the interface with multiple job descriptions"""
+    
+    # Enhanced sample experience data
+    sample_experience = {
+        "name": "Ammr Abbasher",
+        "contact": {
+            "email": "AmmrAbbasher@gmail.com",
+            "phone": "817-575-7791",
+            "location": "Dallas, TX, USA",
+            "linkedin": "LinkedIn",
+            "github": "GitHub"
+        },
+        "summary": "Detail-oriented Data Automation & Integration Analyst with 2.5+ years driving revenue operations optimization through data-driven automation, ETL workflows, and cross-platform system integration. Proficient in Python scripting, SQL querying, and REST API development to streamline quote-to-cash processes across CPQ, CRM, and ERP platforms.",
+        "skills": [
+            "Python (scripting, automation)",
+            "SQL (PostgreSQL, MySQL)",
+            "Excel VBA",
+            "JavaScript (ES6 basics)",
+            "Oracle CPQ (BML, BMQL, Commerce Flows)",
+            "Salesforce CRM",
+            "ERP systems (JD Edwards, Great Plains)",
+            "REST APIs",
+            "Workflow Automation",
+            "Data Analysis"
+        ]
+    }
     
     # Multiple realistic job descriptions covering different industries and roles
     job_descriptions = {
@@ -781,11 +877,20 @@ TAGS: Stakeholder Management, Requirements Gathering, UAT, User Training, Change
 TEXT: Collaborated in Agile teams using Jira and Azure DevOps for sprint planning, backlog grooming, and iterative delivery of system enhancements
 TAGS: Agile, Jira, Azure DevOps, Sprint Planning, Project Management"""
     
+    # Create scenarios object with formatted data for each job type
+    scenarios = {}
+    for job_key, job_info in job_descriptions.items():
+        scenarios[job_key] = {
+            'job_title': job_info['title'],
+            'company': job_info['company'],
+            'job_description': job_info['description'],
+            'summary': sample_experience['summary'],
+            'skills': ', '.join(sample_experience['skills'])
+        }
+    
     return jsonify({
+        'scenarios': scenarios,
         'experience': sample_experience,
-        'job_description': selected_job['description'],
-        'job_title': selected_job['title'],
-        'company': selected_job['company'],
         'bullets': sample_bullets,
         'available_jobs': list(job_descriptions.keys()),
         'current_job': selected_job_key
@@ -1527,6 +1632,7 @@ def detailed_form():
     return render_template('detailed_form.html')
 
 @app.route('/detailed-form', methods=['POST'])
+@csrf.exempt
 def detailed_form_submit():
     """Handle detailed form submission and convert to JSON structure"""
     try:
